@@ -351,7 +351,7 @@ public class SyncedEnforcerUnitTest {
 
     @Test
     public void testSavePolicy() {
-        Enforcer e = new SyncedEnforcer("examples/rbac_model.conf", "examples/rbac_policy.csv");
+        Enforcer e = new SyncedEnforcer("examples/rbac_model.conf", copyPolicy("examples/rbac_policy.csv"));
 
         e.savePolicy();
     }
@@ -447,7 +447,7 @@ public class SyncedEnforcerUnitTest {
 
     @Test
     public void testEnableAutoSave() {
-        Enforcer e = new SyncedEnforcer("examples/basic_model.conf", "examples/basic_policy.csv");
+        Enforcer e = new SyncedEnforcer("examples/basic_model.conf", copyPolicy("examples/basic_policy.csv"));
 
         e.enableAutoSave(false);
         // Because AutoSave is disabled, the policy change only affects the policy in Casbin enforcer,

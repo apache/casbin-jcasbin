@@ -54,7 +54,7 @@ public class WatcherTest {
 
     @Test
     public void testSetWatcher() {
-        Enforcer enforcer = new Enforcer("examples/rbac_model.conf", "examples/rbac_policy.csv");
+        Enforcer enforcer = new Enforcer("examples/rbac_model.conf", TestUtil.copyPolicy("examples/rbac_policy.csv"));
         AtomicBoolean status = new AtomicBoolean(false);
         SampleWatcher thisIsTestWatcher = new SampleWatcher();
         enforcer.setWatcher(thisIsTestWatcher);

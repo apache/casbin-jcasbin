@@ -255,7 +255,7 @@ public class EnforcerUnitTest {
 
     @Test
     public void testSavePolicy() {
-        Enforcer e = new Enforcer("examples/rbac_model.conf", "examples/rbac_policy.csv");
+        Enforcer e = new Enforcer("examples/rbac_model.conf", copyPolicy("examples/rbac_policy.csv"));
 
         e.savePolicy();
     }
@@ -409,7 +409,7 @@ public class EnforcerUnitTest {
 
     @Test
     public void testEnableAutoSave() {
-        Enforcer e = new Enforcer("examples/basic_model.conf", "examples/basic_policy.csv");
+        Enforcer e = new Enforcer("examples/basic_model.conf", copyPolicy("examples/basic_policy.csv"));
 
         e.enableAutoSave(false);
         // Because AutoSave is disabled, the policy change only affects the policy in Casbin enforcer,
@@ -463,7 +463,7 @@ public class EnforcerUnitTest {
 
     @Test
     public void testFileAdapterAutoSave() {
-        Enforcer e = new Enforcer("examples/basic_model.conf", "examples/basic_policy.csv");
+        Enforcer e = new Enforcer("examples/basic_model.conf", copyPolicy("examples/basic_policy.csv"));
 
         // test addPolicy() autoSave
         e.enableAutoSave(false);
@@ -509,7 +509,7 @@ public class EnforcerUnitTest {
         testEnforce(e, "erica", "data3", "read", false);
 
         // test group policy auto save
-        e = new Enforcer("examples/rbac_model.conf", "examples/rbac_policy.csv");
+        e = new Enforcer("examples/rbac_model.conf", copyPolicy("examples/rbac_policy.csv"));
         e.enableAutoSave(true);
         testEnforce(e, "alice", "data2", "read", true);
         e.removeGroupingPolicy("alice", "data2_admin");

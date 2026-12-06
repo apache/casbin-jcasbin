@@ -24,12 +24,29 @@ import org.casbin.jcasbin.util.EnforceContext;
 import org.casbin.jcasbin.util.SyncedLRUCache;
 import org.casbin.jcasbin.util.Util;
 
+import java.io.File;
+import java.io.IOException;
+import java.io.UncheckedIOException;
+import java.nio.file.Files;
+import java.nio.file.Paths;
 import java.util.List;
 import java.util.Map;
 
 import static org.testng.Assert.*;
 
 public class TestUtil {
+    // copyPolicy copies a policy file to a temporary file, so that saving policies doesn't rewrite the example.
+    static String copyPolicy(String path) {
+        try {
+            File copy = File.createTempFile("jcasbin_policy", ".csv");
+            copy.deleteOnExit();
+            Files.write(copy.toPath(), Files.readAllBytes(Paths.get(path)));
+            return copy.getPath();
+        } catch (IOException e) {
+            throw new UncheckedIOException(e);
+        }
+    }
+
     static void testEnforce(Enforcer e, Object sub, Object obj, String act, boolean res) {
         assertEquals(res, e.enforce(sub, obj, act));
     }

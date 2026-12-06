@@ -84,7 +84,7 @@ public class FilteredAdapterTest {
 
     @Test
     public void testFilteredPolicyEmptyFilter() {
-        Adapter adapter = new FilteredAdapter("examples/rbac_with_domains_policy.csv");
+        Adapter adapter = new FilteredAdapter(TestUtil.copyPolicy("examples/rbac_with_domains_policy.csv"));
         Enforcer enforcer = new Enforcer("examples/rbac_with_domains_model.conf");
         enforcer.setAdapter(adapter);
 
