@@ -320,6 +320,26 @@ public class EnforcerUnitTest {
     }
 
     @Test
+    public void testFileAdaptersSkipDuplicateRules() throws IOException {
+        File policyFile = File.createTempFile("jcasbin_policy", ".csv");
+        policyFile.deleteOnExit();
+        Files.write(policyFile.toPath(), "p, alice, data1, read\np, bob, data2, write\np, alice, data1, read\ng, bob, alice\ng, bob, alice\n".getBytes(StandardCharsets.UTF_8));
+
+        Enforcer e = new Enforcer("examples/rbac_model.conf", policyFile.getPath());
+        assertEquals(asList(asList("alice", "data1", "read"), asList("bob", "data2", "write")), e.getPolicy());
+        assertEquals(asList(asList("bob", "alice")), e.getGroupingPolicy());
+        assertTrue(e.removePolicy("alice", "data1", "read"));
+        testEnforce(e, "alice", "data1", "read", false);
+
+        e = new Enforcer("examples/rbac_model.conf", new FilteredAdapter(policyFile.getPath()));
+        FilteredAdapter.Filter f = new FilteredAdapter.Filter();
+        f.p = new String[]{"alice"};
+        f.g = new String[]{};
+        e.loadFilteredPolicy(f);
+        assertEquals(asList(asList("alice", "data1", "read")), e.getPolicy());
+    }
+
+    @Test
     public void testFileAdapterWritesLF() throws IOException {
         File policyFile = File.createTempFile("jcasbin_policy", ".csv");
         policyFile.deleteOnExit();

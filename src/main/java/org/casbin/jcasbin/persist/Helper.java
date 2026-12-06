@@ -56,7 +56,11 @@ public class Helper {
             return;
         }
         List<String> policy = Arrays.asList(Arrays.copyOfRange(tokens, 1, tokens.length));
+        String policyKey = Assertion.policyKey(policy);
+        if (ast.policyIndex.containsKey(policyKey)) {
+            return; // skip duplicated policy
+        }
         ast.policy.add(policy);
-        ast.policyIndex.put(Assertion.policyKey(policy), ast.policy.size() - 1);
+        ast.policyIndex.put(policyKey, ast.policy.size() - 1);
     }
 }
