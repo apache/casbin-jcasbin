@@ -21,6 +21,7 @@ import org.casbin.jcasbin.exception.CasbinAdapterException;
 import org.casbin.jcasbin.model.Model;
 import org.casbin.jcasbin.persist.Adapter;
 import org.casbin.jcasbin.persist.file_adapter.FileAdapter;
+import org.casbin.jcasbin.persist.file_adapter.FilteredAdapter;
 import org.casbin.jcasbin.util.BuiltInFunctions;
 import org.casbin.jcasbin.util.EnforceContext;
 import org.casbin.jcasbin.util.Util;
@@ -287,6 +288,35 @@ public class EnforcerUnitTest {
             asList("alice", "data1", "read"),
             asList("bob \"admin\"", "data2", "write"),
             asList("carol, x", "data3", "read")));
+    }
+
+    @Test
+    public void testFileAdaptersSkipByteOrderMark() throws IOException {
+        File policyFile = File.createTempFile("jcasbin_policy", ".csv");
+        policyFile.deleteOnExit();
+        byte[] bom = {(byte) 0xEF, (byte) 0xBB, (byte) 0xBF};
+        byte[] text = "p, alice, data1, read\r\ng, bob, alice\r\n".getBytes(StandardCharsets.UTF_8);
+        byte[] content = new byte[bom.length + text.length];
+        System.arraycopy(bom, 0, content, 0, bom.length);
+        System.arraycopy(text, 0, content, bom.length, text.length);
+        Files.write(policyFile.toPath(), content);
+
+        Enforcer e = new Enforcer("examples/rbac_model.conf", policyFile.getPath());
+        testEnforce(e, "alice", "data1", "read", true);
+        testEnforce(e, "bob", "data1", "read", true);
+
+        e = new Enforcer("examples/rbac_model.conf", new FilteredAdapter(policyFile.getPath()));
+        FilteredAdapter.Filter f = new FilteredAdapter.Filter();
+        f.p = new String[]{"alice"};
+        f.g = new String[]{};
+        e.loadFilteredPolicy(f);
+        testEnforce(e, "alice", "data1", "read", true);
+
+        e = new Enforcer("examples/rbac_model.conf", policyFile.getPath());
+        e.enableAutoSave(true);
+        assertTrue(e.removePolicy("alice", "data1", "read"));
+        e = new Enforcer("examples/rbac_model.conf", policyFile.getPath());
+        testEnforce(e, "alice", "data1", "read", false);
     }
 
     @Test

@@ -17,7 +17,6 @@
 
 package org.casbin.jcasbin.persist.file_adapter;
 
-import org.apache.commons.io.IOUtils;
 import org.casbin.jcasbin.exception.CasbinAdapterException;
 import org.casbin.jcasbin.model.Model;
 import org.casbin.jcasbin.persist.Adapter;
@@ -25,7 +24,6 @@ import org.casbin.jcasbin.persist.Helper;
 
 import java.io.FileInputStream;
 import java.io.IOException;
-import java.nio.charset.Charset;
 import java.util.List;
 
 /**
@@ -78,7 +76,7 @@ public class FilteredAdapter implements org.casbin.jcasbin.persist.FilteredAdapt
      */
     private void loadFilteredPolicyFile(Model model, Filter filter, Helper.loadPolicyLineHandler<String, Model> handler) throws CasbinAdapterException {
         try (FileInputStream fis = new FileInputStream(filepath)) {
-            List<String> lines = IOUtils.readLines(fis, Charset.forName("UTF-8"));
+            List<String> lines = FileAdapter.readPolicyLines(fis);
             for (String line : lines) {
                 line = line.trim();
                 if (filterLine(line, filter)) {

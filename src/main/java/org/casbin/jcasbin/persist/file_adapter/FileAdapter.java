@@ -131,9 +131,18 @@ public class FileAdapter implements Adapter {
         return '"' + field.replace("\"", "\"\"") + '"';
     }
 
+    // readPolicyLines reads the lines of a policy file, without the UTF-8 byte order mark that some editors write at the start.
+    static List<String> readPolicyLines(InputStream inputStream) {
+        List<String> lines = IOUtils.readLines(inputStream, Charset.forName("UTF-8"));
+        if (!lines.isEmpty() && lines.get(0).startsWith("\uFEFF")) {
+            lines.set(0, lines.get(0).substring(1));
+        }
+        return lines;
+    }
+
     private void loadPolicyData(Model model, Helper.loadPolicyLineHandler<String, Model> handler, InputStream inputStream) {
         try {
-            List<String> lines = IOUtils.readLines(inputStream, Charset.forName("UTF-8"));
+            List<String> lines = readPolicyLines(inputStream);
             lines.forEach(x -> handler.accept(x, model));
         } catch (UncheckedIOException e) {
             e.printStackTrace();
@@ -178,7 +187,7 @@ public class FileAdapter implements Adapter {
         }
         List<String> lines;
         try (FileInputStream fis = new FileInputStream(filePath)) {
-            lines = IOUtils.readLines(fis, Charset.forName("UTF-8"));
+            lines = readPolicyLines(fis);
         } catch (IOException e) {
             e.printStackTrace();
             throw new CasbinAdapterException("Policy remove error");
