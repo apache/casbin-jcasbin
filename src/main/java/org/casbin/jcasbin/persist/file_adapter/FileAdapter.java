@@ -155,7 +155,7 @@ public class FileAdapter implements Adapter {
      */
     @Override
     public void addPolicy(String sec, String ptype, List<String> rule) {
-        String ruleText = System.lineSeparator() + policyLine(ptype, rule);
+        String ruleText = "\n" + policyLine(ptype, rule);
         if (byteArrayInputStream != null && readOnly) {
             throw new CasbinAdapterException("Policy file can not write, because use inputStream is readOnly");
         }
@@ -176,14 +176,15 @@ public class FileAdapter implements Adapter {
         if (byteArrayInputStream != null && readOnly) {
             throw new CasbinAdapterException("Policy file can not write, because use inputStream is readOnly");
         }
-        try {
-            List<String> lines = IOUtils.readLines(new FileInputStream(filePath), Charset.forName("UTF-8"));
-            lines.removeIf(line -> line.replaceAll("\\s", "").equals(ruleText.replaceAll("\\s", "")));
-            savePolicyFile(String.join("\n", lines));
+        List<String> lines;
+        try (FileInputStream fis = new FileInputStream(filePath)) {
+            lines = IOUtils.readLines(fis, Charset.forName("UTF-8"));
         } catch (IOException e) {
             e.printStackTrace();
             throw new CasbinAdapterException("Policy remove error");
         }
+        lines.removeIf(line -> line.replaceAll("\\s", "").equals(ruleText.replaceAll("\\s", "")));
+        savePolicyFile(String.join("\n", lines));
     }
 
     /**

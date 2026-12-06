@@ -290,6 +290,20 @@ public class EnforcerUnitTest {
     }
 
     @Test
+    public void testFileAdapterWritesLF() throws IOException {
+        File policyFile = File.createTempFile("jcasbin_policy", ".csv");
+        policyFile.deleteOnExit();
+        Files.write(policyFile.toPath(), "p, alice, data1, read".getBytes(StandardCharsets.UTF_8));
+
+        Enforcer e = new Enforcer("examples/basic_model.conf", policyFile.getPath());
+        e.enableAutoSave(true);
+        assertTrue(e.addPolicy("bob", "data2", "write"));
+        assertEquals(new String(Files.readAllBytes(policyFile.toPath()), StandardCharsets.UTF_8), "p, alice, data1, read\np, bob, data2, write");
+        assertTrue(e.removePolicy("bob", "data2", "write"));
+        assertEquals(new String(Files.readAllBytes(policyFile.toPath()), StandardCharsets.UTF_8), "p, alice, data1, read");
+    }
+
+    @Test
     public void testFileAdapterRejectsLineBreaksInFields() throws IOException {
         File policyFile = File.createTempFile("jcasbin_policy", ".csv");
         policyFile.deleteOnExit();
