@@ -23,8 +23,10 @@ import org.casbin.jcasbin.util.Util;
 
 import java.util.ArrayList;
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 
 /**
  * Policy represents the whole access control policy user defined.
@@ -293,11 +295,37 @@ public class Policy {
      * @return succeeds or not.
      */
     public boolean removePolicies(String sec, String ptype, List<List<String>> rules) {
-        int size = model.get(sec).get(ptype).policy.size();
+        Assertion ast = model.get(sec).get(ptype);
+        Set<Integer> indexes = new HashSet<>();
         for (List<String> rule : rules) {
-            removePolicy(sec, ptype, rule);
+            Integer index = ast.policyIndex.get(Assertion.policyKey(rule));
+            if (index != null) {
+                indexes.add(index);
+            }
         }
-        return size > model.get(sec).get(ptype).policy.size();
+        if (indexes.isEmpty()) {
+            return false;
+        }
+
+        List<List<String>> policy = ast.policy;
+        int first = -1;
+        int size = 0;
+        for (int i = 0; i < policy.size(); i++) {
+            List<String> rule = policy.get(i);
+            if (indexes.contains(i)) {
+                if (first == -1) {
+                    first = i;
+                }
+                ast.policyIndex.remove(Assertion.policyKey(rule));
+            } else {
+                policy.set(size++, rule);
+            }
+        }
+        policy.subList(size, policy.size()).clear();
+        for (int i = first; i < policy.size(); i++) {
+            ast.policyIndex.put(Assertion.policyKey(policy.get(i)), i);
+        }
+        return true;
     }
 
     /**

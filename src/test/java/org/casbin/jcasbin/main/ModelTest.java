@@ -25,11 +25,13 @@ import org.testng.annotations.Test;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Paths;
+import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collections;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Random;
 
 import static org.casbin.jcasbin.model.Model.requiredSections;
 import static org.casbin.jcasbin.model.Model.sectionNameMap;
@@ -90,6 +92,43 @@ public class ModelTest {
         assertTrue(m.removePolicy("p", "p", rule2));
         assertEquals(m.getPolicy("p", "p"), Collections.singletonList(rule1));
         assertTrue(m.hasPolicy("p", "p", rule1));
+    }
+
+    @Test
+    public void testRemovePoliciesMatchesRemovePolicyLoop() throws IOException {
+        String text = new String(Files.readAllBytes(Paths.get("examples/rbac_model.conf")));
+        Random random = new Random(0);
+        List<List<String>> rules = new ArrayList<>();
+        for (int i = 0; i < 300; i++) {
+            rules.add(Arrays.asList("u" + random.nextInt(50), "r" + random.nextInt(20)));
+        }
+        for (int round = 0; round < 20; round++) {
+            Model bulk = Model.newModelFromString(text);
+            Model loop = Model.newModelFromString(text);
+            bulk.addPolicies("g", "g", rules);
+            loop.addPolicies("g", "g", rules);
+            List<List<String>> victims = new ArrayList<>();
+            for (int i = random.nextInt(60); i >= 0; i--) {
+                victims.add(rules.get(random.nextInt(rules.size())));
+            }
+            victims.add(Arrays.asList("missing", "rule"));
+            boolean removed = false;
+            for (List<String> victim : victims) {
+                removed |= loop.removePolicy("g", "g", victim);
+            }
+            assertEquals(bulk.removePolicies("g", "g", victims), removed);
+            assertEquals(bulk.getPolicy("g", "g"), loop.getPolicy("g", "g"));
+            for (List<String> rule : rules) {
+                assertEquals(bulk.hasPolicy("g", "g", rule), loop.hasPolicy("g", "g", rule));
+            }
+            List<List<String>> remaining = new ArrayList<>(bulk.getPolicy("g", "g"));
+            for (List<String> rule : remaining) {
+                assertTrue(bulk.removePolicy("g", "g", rule));
+            }
+            assertTrue(bulk.getPolicy("g", "g").isEmpty());
+        }
+        Model empty = Model.newModelFromString(text);
+        assertFalse(empty.removePolicies("g", "g", Collections.singletonList(Arrays.asList("a", "b"))));
     }
 
     @Test
