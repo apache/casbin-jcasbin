@@ -1246,4 +1246,25 @@ public class ModelUnitTest {
         assertTrue(e.enforceWithMatcher("r.sub == p.sub && r.obj == \"a#b\" # note", "alice", "a#b"));
         assertFalse(e.enforceWithMatcher("r.sub == p.sub && r.obj == \"a#b\" # note", "alice", "a"));
     }
+
+    @Test
+    public void testSubjectHierarchyMap() {
+        Model m = new Model();
+        Map<String, Integer> levels = m.getSubjectHierarchyMap(Arrays.asList(
+            Arrays.asList("admin", "root", "domain1"),
+            Arrays.asList("alice", "admin"),
+            Arrays.asList("alice", "editor"),
+            Arrays.asList("editor", "admin"),
+            Arrays.asList("r1", "r2"),
+            Arrays.asList("r2", "r1")));
+
+        // The domain of one rule must not carry over to rules without a domain.
+        assertEquals(levels.get(m.getNameWithDomain("domain1", "admin")), Integer.valueOf(10));
+        assertEquals(levels.get(m.getNameWithDomain("", "admin")), Integer.valueOf(0));
+        // A subject with several parents is placed below the deepest of them.
+        assertEquals(levels.get(m.getNameWithDomain("", "editor")), Integer.valueOf(10));
+        assertEquals(levels.get(m.getNameWithDomain("", "alice")), Integer.valueOf(20));
+        assertTrue(levels.containsKey(m.getNameWithDomain("", "r1")));
+        assertTrue(levels.containsKey(m.getNameWithDomain("", "r2")));
+    }
 }

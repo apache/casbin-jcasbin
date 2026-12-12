@@ -401,43 +401,44 @@ public class Model extends Policy {
     }
 
     public Map<String, Integer> getSubjectHierarchyMap(List<List<String>> policies) {
-        Map<String, Integer> subjectHierarchyMap = new HashMap<>();
-        Map<String, String> policyMap = new HashMap<>();
-        String domain = defaultDomain;
+        Map<String, List<String>> parentMap = new HashMap<>();
+        Set<String> subjects = new HashSet<>();
 
-        for(List<String> policy:policies) {
-            if(policy.size()!=2) {
-                domain = policy.get(2);
-            }
+        for (List<String> policy : policies) {
+            String domain = policy.size() != 2 ? policy.get(2) : defaultDomain;
             String child = getNameWithDomain(domain, policy.get(0));
             String parent = getNameWithDomain(domain, policy.get(1));
-            policyMap.put(child, parent);
-            if(!subjectHierarchyMap.containsKey(child)) {
-                subjectHierarchyMap.put(child, 0);
-            }
-            if(!subjectHierarchyMap.containsKey(parent)) {
-                subjectHierarchyMap.put(parent, 0);
-            }
-            subjectHierarchyMap.replace(child, 1);
+            parentMap.computeIfAbsent(child, k -> new ArrayList<>()).add(parent);
+            subjects.add(child);
+            subjects.add(parent);
         }
-        List<String> set = new ArrayList<>();
-        for (String key : subjectHierarchyMap.keySet()) {
-            if (subjectHierarchyMap.get(key) != 0) set.add(key);
-        }
-        while (!set.isEmpty()){
-            String child = set.get(0);
-            findHierarchy(policyMap, subjectHierarchyMap, set, child);
+        Map<String, Integer> subjectHierarchyMap = new HashMap<>();
+        Set<String> visiting = new HashSet<>();
+        for (String subject : subjects) {
+            findHierarchy(parentMap, subjectHierarchyMap, visiting, subject);
         }
         return subjectHierarchyMap;
     }
 
-    private void findHierarchy(Map<String, String> policyMap, Map<String, Integer> subjectHierarchyMap, List<String> set, String child) {
-        set.remove(child);
-        String parent = policyMap.get(child);
-        if (set.contains(parent)) {
-            findHierarchy(policyMap, subjectHierarchyMap, set, parent);
+    // findHierarchy returns the level of a subject: 0 for a subject without parents, otherwise 10 more than its
+    // deepest parent. A parent that leads back to the subject through a cycle is ignored.
+    private int findHierarchy(Map<String, List<String>> parentMap, Map<String, Integer> subjectHierarchyMap, Set<String> visiting, String subject) {
+        Integer level = subjectHierarchyMap.get(subject);
+        if (level != null) {
+            return level;
         }
-        subjectHierarchyMap.replace(child, subjectHierarchyMap.get(parent)+10);
+        int result = 0;
+        List<String> parents = parentMap.get(subject);
+        if (parents != null && visiting.add(subject)) {
+            for (String parent : parents) {
+                if (!visiting.contains(parent)) {
+                    result = Math.max(result, findHierarchy(parentMap, subjectHierarchyMap, visiting, parent) + 10);
+                }
+            }
+            visiting.remove(subject);
+        }
+        subjectHierarchyMap.put(subject, result);
+        return result;
     }
 
     public String getNameWithDomain(String domain, String name) {
