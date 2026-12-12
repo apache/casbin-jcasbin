@@ -217,6 +217,46 @@ public class DefaultRoleManager implements RoleManager {
         }
     }
 
+    /**
+     * getLinkedRoles returns name and every role that name inherits within the maximum hierarchy
+     * level, that is, exactly the names n for which hasLink(name, n) is true. It returns null when
+     * a matching function is set, because hasLink then also holds for names that only match a pattern.
+     * domain is an unreferenced parameter here.
+     *
+     * @param name the name of the user or role.
+     * @param domain the domain.
+     * @return the linked roles, or null if they cannot be listed.
+     */
+    public synchronized List<String> getLinkedRoles(String name, String... domain) {
+        if (this.matchingFunc != null) {
+            return null;
+        }
+
+        List<String> res = new ArrayList<>();
+        res.add(name);
+        Role user = this.allRoles.get(name);
+        if (user == null) {
+            return res;
+        }
+
+        Set<String> seen = new HashSet<>();
+        seen.add(name);
+        List<Role> current = Collections.singletonList(user);
+        for (int level = 0; level < this.maxHierarchyLevel && !current.isEmpty(); level++) {
+            List<Role> next = new ArrayList<>();
+            for (Role role : current) {
+                for (Role linked : role.roles.values()) {
+                    if (seen.add(linked.getName())) {
+                        res.add(linked.getName());
+                        next.add(linked);
+                    }
+                }
+            }
+            current = next;
+        }
+        return res;
+    }
+
     private boolean hasLinkHelper(String targetName, Map<String, Role> roles, int level) {
         if (level < 0 || roles.size() == 0) {
             return false;

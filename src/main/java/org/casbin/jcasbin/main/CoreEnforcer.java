@@ -78,6 +78,8 @@ public class CoreEnforcer {
     private final Map<String, Expression> expressionCache = new ConcurrentHashMap<>();
     private final Map<String, Map<String, Boolean>> gFunctionCache = new ConcurrentHashMap<>();
     private final AtomicLong policyVersion = new AtomicLong();
+    final MatcherIndex matcherIndex = new MatcherIndex();
+    boolean matcherIndexDisabled;
 
     long getPolicyVersion() {
         return policyVersion.get();
@@ -649,11 +651,19 @@ public class CoreEnforcer {
         final int policyLen = policy.size();
         int explainIndex = -1;
 
-        if (policyLen != 0 && expString.contains(pType+"_")) {
-            policyEffects = new Effect[policyLen];
-            matcherResults = new float[policyLen];
+        int[] candidates = null;
+        if (policyLen >= MatcherIndex.MIN_POLICY_SIZE && expString.contains(pType + "_") && !matcherIndexDisabled
+            && eft.getClass() == DefaultEffector.class && MatcherIndex.supportsEffect(model.model.get("e").get(eType).value)) {
+            candidates = matcherIndex.candidates(model, expString, rType, pType, rvals);
+        }
 
-            for (int i = 0; i < policyLen; i++) {
+        if (policyLen != 0 && expString.contains(pType+"_")) {
+            int evalLen = candidates == null ? policyLen : candidates.length;
+            policyEffects = new Effect[evalLen];
+            matcherResults = new float[evalLen];
+
+            for (int k = 0; k < evalLen; k++) {
+                int i = candidates == null ? k : candidates[k];
                 List<String> pvals = policy.get(i);
                 Map<String, Object> parameters = new HashMap<>(rvals.length + pTokens.length);
                 getPTokens(parameters, pType, pvals, pTokens);
@@ -663,19 +673,19 @@ public class CoreEnforcer {
 
                 if (result instanceof Boolean) {
                     if (!((boolean) result)) {
-                        policyEffects[i] = Effect.Indeterminate;
+                        policyEffects[k] = Effect.Indeterminate;
                     } else {
-                        policyEffects[i] = Effect.Allow;
+                        policyEffects[k] = Effect.Allow;
                     }
                     if (streamEffector == null) {
                         continue;
                     }
                 } else if (result instanceof Number) {
                     if (((Number) result).floatValue() == 0) {
-                        policyEffects[i] = Effect.Indeterminate;
+                        policyEffects[k] = Effect.Indeterminate;
                     } else {
-                        matcherResults[i] = ((Number) result).floatValue();
-                        policyEffects[i] = Effect.Allow;
+                        matcherResults[k] = ((Number) result).floatValue();
+                        policyEffects[k] = Effect.Allow;
                     }
                     if (streamEffector == null) {
                         continue;
@@ -683,19 +693,19 @@ public class CoreEnforcer {
                 } else {
                     throw new CasbinMatcherException("matcher result should be Boolean, Double or Long");
                 }
-                if (policyEffects[i] == Effect.Allow && parameters.containsKey(pType + "_eft")) {
+                if (policyEffects[k] == Effect.Allow && parameters.containsKey(pType + "_eft")) {
                     String eft = (String) parameters.get(pType + "_eft");
                     if ("allow".equals(eft)) {
-                        policyEffects[i] = Effect.Allow;
+                        policyEffects[k] = Effect.Allow;
                     } else if ("deny".equals(eft)) {
-                        policyEffects[i] = Effect.Deny;
+                        policyEffects[k] = Effect.Deny;
                     } else {
-                        policyEffects[i] = Effect.Indeterminate;
+                        policyEffects[k] = Effect.Indeterminate;
                     }
                 }
 
                 if (streamEffector != null) {
-                    boolean done = streamEffector.push(policyEffects[i], i, policyLen);
+                    boolean done = streamEffector.push(policyEffects[k], i, policyLen);
                     if (done) {
                         break;
                     }
@@ -704,6 +714,9 @@ public class CoreEnforcer {
                         break;
                     }
                 }
+            }
+            if (candidates != null && candidates.length == 0) {
+                streamEffector.push(Effect.Indeterminate, 0, policyLen);
             }
             explainIndex = streamEffector.current().getExplainIndex();
         } else {

@@ -348,6 +348,7 @@ public class Model extends Policy {
             for (int i = 0; i < assertion.policy.size(); ++i) {
                 assertion.policyIndex.put(Assertion.policyKey(assertion.policy.get(i)), i);
             }
+            assertion.bumpPolicyVersion();
         }
     }
 
@@ -383,6 +384,7 @@ public class Model extends Policy {
             for (int i = 0; i < assertion.policy.size(); ++i) {
                 assertion.policyIndex.put(Assertion.policyKey(assertion.policy.get(i)), i);
             }
+            assertion.bumpPolicyVersion();
         }
 
     }

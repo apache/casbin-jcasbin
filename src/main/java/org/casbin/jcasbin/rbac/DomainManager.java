@@ -139,6 +139,23 @@ public class DomainManager implements RoleManager {
         return roleManager.hasLink(name1, name2, domain);
     }
 
+    /**
+     * getLinkedRoles returns name and every role that name inherits in the domain, that is,
+     * exactly the names n for which hasLink(name, n, domain) is true. It returns null when a
+     * matching function is set.
+     *
+     * @param name the name of the user or role.
+     * @param domain the domain.
+     * @return the linked roles, or null if they cannot be listed.
+     */
+    public List<String> getLinkedRoles(String name, String... domain) {
+        if (this.matchingFunc != null) {
+            return null;
+        }
+        DefaultRoleManager roleManager = getMatchedRoleManager(domainName(domain));
+        return roleManager.getLinkedRoles(name, domain);
+    }
+
     @Override
     public List<String> getRoles(String name, String... domain) {
         DefaultRoleManager roleManager = getMatchedRoleManager(domainName(domain));

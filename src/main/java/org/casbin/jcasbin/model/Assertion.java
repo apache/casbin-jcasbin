@@ -42,6 +42,7 @@ public class Assertion {
     public ConditionalRoleManager condRM;
     public int priorityIndex;
     private Logger logger;
+    private volatile long policyVersion;
 
     public Assertion() {
         policy = new ArrayList<>();
@@ -201,6 +202,20 @@ public class Assertion {
             condRM.setDomainLinkConditionFuncParams(rule.get(0), rule.get(1), domain, rule.subList(tokens.length, rule.size()).toArray(new String[0]));
             rm = condRM;
         }
+    }
+
+    /**
+     * getPolicyVersion returns a counter that changes whenever the policy rules are changed
+     * through the model.
+     *
+     * @return the policy version.
+     */
+    public long getPolicyVersion() {
+        return policyVersion;
+    }
+
+    void bumpPolicyVersion() {
+        policyVersion++;
     }
 
     public void initPriorityIndex() {

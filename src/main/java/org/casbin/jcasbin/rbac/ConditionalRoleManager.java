@@ -54,6 +54,14 @@ public class ConditionalRoleManager extends DefaultRoleManager{
         });
     }
 
+    /**
+     * getLinkedRoles returns null because links can depend on conditions.
+     */
+    @Override
+    public List<String> getLinkedRoles(String name, String... domains) {
+        return null;
+    }
+
     public synchronized boolean hasLink(String name1, String name2, String... domains) {
         if (name1.equals(name2) || (this.matchingFunc != null && match(this.matchingFunc, name1, name2))) {
             return true;

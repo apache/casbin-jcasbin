@@ -116,6 +116,7 @@ public class Policy {
             for (Assertion ast : model.get("p").values()) {
                 ast.policy = new ArrayList<>();
                 ast.policyIndex = new HashMap<>();
+                ast.bumpPolicyVersion();
             }
         }
 
@@ -123,6 +124,7 @@ public class Policy {
             for (Assertion ast : model.get("g").values()) {
                 ast.policy = new ArrayList<>();
                 ast.policyIndex = new HashMap<>();
+                ast.bumpPolicyVersion();
             }
         }
     }
@@ -216,6 +218,7 @@ public class Policy {
                 policy.add(rule);
                 assertion.policyIndex.put(Assertion.policyKey(rule), policy.size() - 1);
             }
+            assertion.bumpPolicyVersion();
 
             return true;
         }
@@ -259,6 +262,7 @@ public class Policy {
         ast.policy.set(index, newRule);
         ast.policyIndex.remove(Assertion.policyKey(oldRule));
         ast.policyIndex.put(Assertion.policyKey(newRule), index);
+        ast.bumpPolicyVersion();
         return true;
     }
 
@@ -279,6 +283,7 @@ public class Policy {
             for (int i = index; i < ast.policy.size(); ++i) {
                 ast.policyIndex.put(Assertion.policyKey(ast.policy.get(i)), i);
             }
+            ast.bumpPolicyVersion();
 
             return true;
         }
@@ -325,6 +330,7 @@ public class Policy {
         for (int i = first; i < policy.size(); i++) {
             ast.policyIndex.put(Assertion.policyKey(policy.get(i)), i);
         }
+        ast.bumpPolicyVersion();
         return true;
     }
 
@@ -370,6 +376,7 @@ public class Policy {
             for (int i = 0; i < assertion.policy.size(); ++i) {
                 assertion.policyIndex.put(Assertion.policyKey(assertion.policy.get(i)), i);
             }
+            assertion.bumpPolicyVersion();
         }
 
         return effects;

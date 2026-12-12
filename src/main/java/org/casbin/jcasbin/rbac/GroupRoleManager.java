@@ -46,6 +46,14 @@ public class GroupRoleManager extends DefaultRoleManager {
     }
 
     /**
+     * getLinkedRoles returns null because hasLink also follows the groups of name1.
+     */
+    @Override
+    public List<String> getLinkedRoles(String name, String... domain) {
+        return null;
+    }
+
+    /**
      * hasLink determines whether role: name1 inherits role: name2.
      * domain is a prefix to the roles.
      */
