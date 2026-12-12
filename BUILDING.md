@@ -49,3 +49,15 @@ supplied by the release tag. To build artifacts with a specific version, pass
 The source archive name omits the RC number so promotion preserves the voted
 bytes. The archive, checksum and signature actually approved by the community
 must be promoted unchanged; a successful local build is not release approval.
+
+## Running benchmarks
+
+The JMH benchmarks in `src/jmh/java` mirror Go Casbin's `model_b_test.go`.
+They are only compiled and run with the `benchmark` profile:
+
+```sh
+mvn -B -ntp -Pbenchmark test
+```
+
+Pass JMH options with `-Djmh.args`, for example
+`-Djmh.args="rbacModel -f 3"` to run the RBAC benchmarks in three forks.
