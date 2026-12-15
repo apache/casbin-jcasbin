@@ -20,6 +20,7 @@ package org.casbin.jcasbin.util;
 import inet.ipaddr.AddressStringException;
 import inet.ipaddr.IPAddress;
 import inet.ipaddr.IPAddressString;
+import inet.ipaddr.IPAddressStringParameters;
 import org.casbin.jcasbin.expression.Expression;
 import org.casbin.jcasbin.expression.ExpressionFunction;
 import org.casbin.jcasbin.model.FunctionMap;
@@ -42,6 +43,17 @@ public class BuiltInFunctions {
     private static final Pattern KEY_MATCH5_PATTERN = Pattern.compile("\\{[^/]+\\}");
     private static final int MAX_EVAL_EXPRESSIONS = 10000;
     private static final Map<String, Expression> EVAL_EXPRESSIONS = new ConcurrentHashMap<>();
+    // A single IPv4 or IPv6 address, with IPv4 written as four decimal parts.
+    private static final IPAddressStringParameters IP_ADDRESS_PARAMETERS = new IPAddressStringParameters.Builder()
+            .allowEmpty(false)
+            .allowAll(false)
+            .allowPrefix(false)
+            .allowMask(false)
+            .allowSingleSegment(false)
+            .getIPv4AddressParametersBuilder()
+            .allow_inet_aton(false)
+            .getParentBuilder()
+            .toParams();
 
     /**
      * validate the variadic string parameter size
@@ -322,15 +334,16 @@ public class BuiltInFunctions {
     /**
      * ipMatch determines whether IP address ip1 matches the pattern of IP address ip2, ip2 can be
      * an IP address or a CIDR pattern. For example, "192.168.2.123" matches "192.168.2.0/24"
+     * and "fc00::1" matches "fc00::/7". An address never matches a pattern of the other IP version.
      *
      * @param ip1 the first argument.
      * @param ip2 the second argument.
      * @return whether ip1 matches ip2.
      */
     public static boolean ipMatch(String ip1, String ip2) {
-        IPAddressString ipas1 = new IPAddressString(ip1);
+        IPAddressString ipas1 = new IPAddressString(ip1, IP_ADDRESS_PARAMETERS);
         try {
-            ipas1.validateIPv4();
+            ipas1.validate();
         } catch (AddressStringException e) {
             e.printStackTrace();
             throw new IllegalArgumentException("invalid argument: ip1 in IPMatch() function is not an IP address.");
@@ -358,9 +371,13 @@ public class BuiltInFunctions {
             throw new IllegalArgumentException("invalid argument: ip1 or ip2 in IPMatch() function is not an IP address.");
         }
 
-        Integer prefix = ipa2.getNetworkPrefixLength();
-        IPAddress mask = ipa2.getNetwork().getNetworkMask(prefix, false);
-        return ipa1.mask(mask).equals(ipa2.mask(mask));
+        if (ipa1.getIPVersion() != ipa2.getIPVersion()) {
+            return false;
+        }
+        if (!ipa2.isPrefixed()) {
+            return ipa1.equals(ipa2);
+        }
+        return ipa2.toPrefixBlock().contains(ipa1);
     }
 
     /**
