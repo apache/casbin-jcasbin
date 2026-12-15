@@ -30,6 +30,7 @@ import java.util.Map;
 
 import static org.casbin.jcasbin.main.TestUtil.*;
 import static org.mockito.ArgumentMatchers.*;
+import static org.testng.Assert.assertThrows;
 
 public class BuiltInFunctionsUnitTest {
 
@@ -292,6 +293,23 @@ public class BuiltInFunctionsUnitTest {
         testIpMatch("192.168.2.123", "192.168.2.123/32", true);
         testIpMatch("10.0.0.11", "10.0.0.0/8", true);
         testIpMatch("11.0.0.123", "10.0.0.0/8", false);
+        testIpMatch("192.168.2.123", "192.168.2.124", false);
+
+        testIpMatch("::1", "::1", true);
+        testIpMatch("::1", "::2", false);
+        testIpMatch("fc00::1", "fc00::/7", true);
+        testIpMatch("fe80::1", "fc00::/7", false);
+        testIpMatch("2001:db8::1", "2001:db8::/32", true);
+
+        testIpMatch("::1", "127.0.0.0/8", false);
+        testIpMatch("127.0.0.1", "::/0", false);
+    }
+
+    @Test
+    public void testIpMatchRejectsNonCanonicalIPv4() {
+        for (String ip : new String[] {"127.1", "2130706433", "0x7f.0.0.1", ""}) {
+            assertThrows(IllegalArgumentException.class, () -> BuiltInFunctions.ipMatch(ip, "127.0.0.0/8"));
+        }
     }
 
     @Test
