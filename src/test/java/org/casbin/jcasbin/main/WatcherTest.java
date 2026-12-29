@@ -18,13 +18,22 @@
 package org.casbin.jcasbin.main;
 
 import org.casbin.jcasbin.persist.Watcher;
+import org.casbin.jcasbin.persist.WatcherEx;
+import org.casbin.jcasbin.persist.WatcherUpdatable;
 import org.testng.Assert;
 import org.testng.annotations.Test;
 
+import java.util.Arrays;
+import java.util.List;
 import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.concurrent.atomic.AtomicInteger;
 import java.util.function.Consumer;
 
+import static org.mockito.Mockito.clearInvocations;
+import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.same;
+import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.verifyNoMoreInteractions;
 import static org.testng.Assert.fail;
 
 public class WatcherTest {
@@ -63,6 +72,79 @@ public class WatcherTest {
         });
         enforcer.savePolicy();//calls watcher.Update()
         Assert.assertTrue(status.get());
+    }
+
+    private static <T extends Watcher> T attachWatcher(Enforcer enforcer, Class<T> type) {
+        T watcher = mock(type);
+        enforcer.setWatcher(watcher);
+        clearInvocations(watcher); // Ignore callback registration during setup.
+        return watcher;
+    }
+
+    @Test
+    public void testWatcherExPolicyChanges() {
+        Enforcer enforcer = new Enforcer("examples/rbac_model.conf", TestUtil.copyPolicy("examples/rbac_policy.csv"));
+        WatcherEx watcher = attachWatcher(enforcer, WatcherEx.class);
+
+        enforcer.savePolicy();
+        verify(watcher).updateForSavePolicy(same(enforcer.getModel()));
+
+        Assert.assertTrue(enforcer.addPolicy("admin", "data1", "read"));
+        verify(watcher).updateForAddPolicy("p", "p", "admin", "data1", "read");
+        Assert.assertFalse(enforcer.addPolicy("admin", "data1", "read"));
+
+        Assert.assertTrue(enforcer.removePolicy("admin", "data1", "read"));
+        verify(watcher).updateForRemovePolicy("p", "p", "admin", "data1", "read");
+        Assert.assertFalse(enforcer.removePolicy("admin", "data1", "read"));
+
+        Assert.assertTrue(enforcer.removeFilteredPolicy(1, "data1", "read"));
+        verify(watcher).updateForRemoveFilteredPolicy("p", "p", 1, "data1", "read");
+        verifyNoMoreInteractions(watcher);
+    }
+
+    @Test
+    public void testWatcherExNamedGroupingChanges() {
+        Enforcer enforcer = new Enforcer("examples/rbac_with_resource_roles_model.conf");
+        WatcherEx watcher = attachWatcher(enforcer, WatcherEx.class);
+
+        Assert.assertTrue(enforcer.addNamedGroupingPolicy("g2", "data1", "reports"));
+        verify(watcher).updateForAddPolicy("g", "g2", "data1", "reports");
+        Assert.assertTrue(enforcer.addNamedGroupingPolicy("g2", "data2", "reports"));
+        verify(watcher).updateForAddPolicy("g", "g2", "data2", "reports");
+        Assert.assertTrue(enforcer.removeNamedGroupingPolicy("g2", "data1", "reports"));
+        verify(watcher).updateForRemovePolicy("g", "g2", "data1", "reports");
+        Assert.assertTrue(enforcer.removeFilteredNamedGroupingPolicy("g2", 1, "reports"));
+        verify(watcher).updateForRemoveFilteredPolicy("g", "g2", 1, "reports");
+        verifyNoMoreInteractions(watcher);
+    }
+
+    private static List<List<String>> batchRules() {
+        return Arrays.asList(Arrays.asList("admin", "data1", "read"), Arrays.asList("admin", "data2", "write"));
+    }
+
+    @Test
+    public void testWatcherExBatchChanges() {
+        Enforcer enforcer = new Enforcer("examples/rbac_model.conf");
+        WatcherEx watcher = attachWatcher(enforcer, WatcherEx.class);
+
+        Assert.assertTrue(enforcer.addPolicies(batchRules()));
+        verify(watcher).updateForAddPolicies("p", "p", batchRules());
+        Assert.assertTrue(enforcer.removePolicies(batchRules()));
+        verify(watcher).updateForRemovePolicies("p", "p", batchRules());
+        verifyNoMoreInteractions(watcher);
+    }
+
+    @Test
+    public void testWatcherUpdatablePolicyChange() {
+        Enforcer enforcer = new Enforcer("examples/rbac_model.conf", "examples/rbac_policy.csv");
+        WatcherUpdatable watcher = attachWatcher(enforcer, WatcherUpdatable.class);
+        List<String> oldRule = Arrays.asList("alice", "data1", "read");
+        List<String> newRule = Arrays.asList("alice", "data2", "write");
+
+        Assert.assertTrue(enforcer.updatePolicy(oldRule, newRule));
+        verify(watcher).updateForUpdatePolicy(oldRule, newRule);
+        Assert.assertFalse(enforcer.updatePolicy(oldRule, newRule));
+        verifyNoMoreInteractions(watcher);
     }
 
     @Test
